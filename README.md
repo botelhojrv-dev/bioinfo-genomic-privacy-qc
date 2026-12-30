@@ -44,6 +44,7 @@ python src/cli.py mask --input in.fa --output out.fa \
     --passphrase 'senha' --salt 00112233445566778899aabbccddeeff \
     --manifest audit.jsonl
 python src/cli.py kanon --input meta.jsonl --k 5 --generalizar --suppress ok.jsonl
+python src/cli.py kanon --input in.fa --de-fasta --k 5 --generalizar   # direto do FASTA
 ```
 
 ```python

@@ -96,3 +96,33 @@ def test_cli_kanon_atendido_retorna_0(tmp_path):
     linhas = [{"faixa_etaria": "30-34", "regiao": "Sudeste"}] * 4
     meta.write_text("\n".join(json.dumps(x) for x in linhas) + "\n")
     assert cli.main(["kanon", "--input", str(meta), "--k", "4"]) == 0
+
+
+def test_cli_kanon_de_fasta_com_generalizar(tmp_path, capsys):
+    p = tmp_path / "in.fa"
+    p.write_text(
+        '>amostra_01 idade=34 cidade="Ribeirão Preto - SP"\nACGT\n'
+        '>amostra_02 idade=35 cidade="Campinas - SP"\nACGT\n'
+        '>amostra_03 idade=90 uf=BA\nACGT\n'
+    )
+    rc = cli.main(["kanon", "--input", str(p), "--de-fasta", "--k", "2", "--generalizar"])
+    assert rc == 2
+    saida = capsys.readouterr().out
+    assert "registros: 3" in saida
+    assert "atendido: não" in saida
+
+
+def test_cli_kanon_de_fasta_atendido_retorna_0(tmp_path):
+    p = tmp_path / "in.fa"
+    p.write_text(
+        ">a idade=30 uf=SP\nACGT\n>b idade=31 uf=RJ\nACGT\n"
+        ">c idade=33 uf=MG\nACGT\n"
+    )
+    assert cli.main(["kanon", "--input", str(p), "--de-fasta", "--k", "3", "--generalizar"]) == 0
+
+
+def test_cli_kanon_de_fasta_sem_pares(tmp_path):
+    p = tmp_path / "in.fa"
+    p.write_text(">so_um_id\nACGT\n")
+    rc = cli.main(["kanon", "--input", str(p), "--de-fasta", "--k", "2"])
+    assert rc == 2

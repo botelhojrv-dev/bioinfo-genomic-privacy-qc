@@ -95,6 +95,11 @@ Descartados por ora (roadmap): `cifra.py` (AES-256-GCM/Crypt4GH),
 - `kanon`: lê JSONL de metadados, mede k sobre `--campos` (padrão:
   todos), `--generalizar` aplica a generalização antes, `--suppress`
   grava só os grupos >= k. Exit code 0 se atendido, 2 se violado, 1 erro.
+- `kanon --de-fasta` (30/12): lê os pares chave=valor dos cabeçalhos de
+  um FASTA (via `qc_sequences.iter_headers`, que preserva o cabeçalho
+  completo) em vez de JSONL — fecha o fluxo QC → mask → k sem conversão
+  manual. Cabeçalho sem pares vira `{}` e cai no grupo `None`, contando
+  como violação.
 
 ### 3.6 Nome
 Mantido `bioinfo-genomic-privacy-qc` (descritivo, fácil de achar).

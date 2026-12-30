@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from generalizacao import (
+    _QVAL_RE,
     generalizar_header,
     generalizar_registro,
     k_anonimato,
@@ -32,7 +33,7 @@ from generalizacao import (
 )
 from manifest import Manifest
 from privacy_masker import derive_pepper, mask_fasta
-from qc_sequences import qc_report
+from qc_sequences import iter_headers, qc_report
 
 
 # ---------------------------------------------------------------------------
@@ -105,11 +106,23 @@ def _resolver_pepper(args: argparse.Namespace) -> bytes | None:
     return derive_pepper(senha, salt)
 
 
+def _registros_de_fasta(caminho: Path) -> list[dict]:
+    """Extrai os pares chave=valor de cada cabeçalho FASTA como um dict."""
+    registros: list[dict] = []
+    for header in iter_headers(caminho):
+        pares = {k.lower(): v.strip('"') for k, v in _QVAL_RE.findall(header)}
+        registros.append(pares)
+    return registros
+
+
 def _cmd_kanon(args: argparse.Namespace) -> int:
     caminho = Path(args.input)
     try:
-        registros = [json.loads(ln) for ln in caminho.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    except (OSError, json.JSONDecodeError) as exc:
+        if args.de_fasta:
+            registros = _registros_de_fasta(caminho)
+        else:
+            registros = [json.loads(ln) for ln in caminho.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"erro: {exc}", file=sys.stderr)
         return 1
     if args.generalizar:
@@ -166,6 +179,8 @@ def build_parser() -> argparse.ArgumentParser:
     kn.add_argument("--k", type=int, default=5)
     kn.add_argument("--generalizar", action="store_true",
                     help="aplica idade→faixa e local→região antes de medir")
+    kn.add_argument("--de-fasta", action="store_true",
+                    help="lê cabeçalhos de um FASTA (pares chave=valor) em vez de JSONL")
     kn.add_argument("--suppress", help="grava JSONL só com os grupos >= k")
     kn.set_defaults(func=_cmd_kanon)
 

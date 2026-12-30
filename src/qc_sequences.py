@@ -55,6 +55,20 @@ def detect_format(path: str | Path) -> str:
     raise ValueError("Arquivo vazio")
 
 
+def iter_headers(path: str | Path) -> Iterator[str]:
+    """Itera os cabeçalhos completos (sem o '>') de um FASTA.
+
+    Diferente de iter_records(), preserva o texto inteiro do cabeçalho
+    (não só o primeiro token) — é o que o `kanon --de-fasta` consome
+    para extrair os pares chave=valor.
+    """
+    if detect_format(path) != "fasta":
+        raise ValueError("iter_headers só suporta FASTA")
+    for line in _open_text(path):
+        if line.startswith(">"):
+            yield line[1:].rstrip("\r\n")
+
+
 def iter_records(path: str | Path) -> Iterator[Record]:
     """Itera registros FASTA/FASTQ em streaming."""
     fmt = detect_format(path)
