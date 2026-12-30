@@ -12,21 +12,32 @@ Esqueleto do projeto **pronto, testado e publicado**:
 - Topics configurados; repositório público
 - **Nada do roadmap foi implementado ainda — só o esqueleto.**
 
-## Retomar amanhã (30/12), nesta ordem
+## Feito em 30/12
 
-1. **Generalização de metadados** — idade→faixa, local→região, k-anonimato
-   (é o item que mais aproxima o projeto do argumento LGPD)
-2. **CLI** — `bioinfo-guardian mask --input ...` (dá cara de ferramenta
-   e rende screenshot para o README)
-3. **Cifra AES-256-GCM / Crypt4GH** — por último, é "plus" e conversa
+1. **Generalização de metadados** (`src/generalizacao.py`) — idade→faixa
+   (0-4 … 90+), local→macrorregião IBGE, k-anonimato (`k_anonimato`,
+   `suprimir_grupos_menores`), `generalizar_header` para cabeçalhos
+   FASTA e `generalizar_registro` para metadados em dict.
+2. **CLI** (`src/cli.py`, `bioinfo-guardian`) — subcomandos `qc`,
+   `mask` (já generaliza por padrão; `generalizar=False` restaura o
+   scrub antigo) e `kanon` (com `--generalizar` e `--suppress`).
+3. `mask_fasta` ganhou o parâmetro `generalizar: bool = True`.
+
+Testes: 63 passando (21 antigos + 42 novos).
+
+## Próximo (31/12 e 02-03/01)
+
+1. **Cifra AES-256-GCM / Crypt4GH** — por último, é "plus" e conversa
    com a Fase 2 do TCC
+2. Itens menores do roadmap: `seqkit stats --json`, auditar `biopython`,
+   rodar `docker build` uma vez
 
 ## Roadmap completo (caixas em aberto)
 
 - [ ] Cifra do arquivo inteiro: AES-256-GCM / Crypt4GH (GA4GH)
 - [ ] Seleção de conjunto mínimo de marcadores (23 STRs, indels)
-- [ ] Generalização de metadados (idade→faixa, local→região, k-anonimato)
-- [ ] CLI (`bioinfo-guardian mask --input ...`)
+- [x] Generalização de metadados (idade→faixa, local→região, k-anonimato)
+- [x] CLI (`bioinfo-guardian mask --input ...`)
 - [ ] Integração com `seqkit stats --json`
 - [ ] Auditar se `biopython` é realmente usado (ou remover do requirements)
 - [ ] Rodar `docker build -t bioinfo-privacy .` uma vez para validar a imagem

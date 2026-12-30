@@ -102,16 +102,28 @@ def mask_record_header(header: str, pepper: bytes) -> MaskResult:
     return MaskResult(pseudonym=full, removed_fields=removed)
 
 
-def mask_fasta(path: str, out_path: str, pepper: bytes) -> dict:
-    """Pseudonimiza todos os cabeçalhos de um FASTA preservando a sequência."""
+def mask_fasta(path: str, out_path: str, pepper: bytes, generalizar: bool = True) -> dict:
+    """Pseudonimiza todos os cabeçalhos de um FASTA preservando a sequência.
+
+    Com ``generalizar=True`` (padrão), aplica antes a generalização de
+    quasi-identificadores de ``generalizacao.generalizar_header``:
+    idade→faixa etária e local→região (IBGE), e remove identificadores
+    diretos. Com ``generalizar=False``, apenas faz o scrub de sensíveis.
+    """
     stats = {"registros": 0, "campos_removidos": []}
     with open(path, encoding="utf-8") as fin, open(out_path, "w", encoding="utf-8") as fout:
         for line in fin:
-            if line.startswith(">"):
-                res = mask_record_header(line[1:].rstrip("\r\n"), pepper)
-                fout.write(">" + res.pseudonym + "\n")
-                stats["registros"] += 1
-                stats["campos_removidos"].extend(res.removed_fields)
-            else:
+            if not line.startswith(">"):
                 fout.write(line)
+                continue
+            header = line[1:].rstrip("\r\n")
+            removidos: list[str] = []
+            if generalizar:
+                from generalizacao import generalizar_header
+
+                header, removidos = generalizar_header(header)
+            res = mask_record_header(header, pepper)
+            fout.write(">" + res.pseudonym + "\n")
+            stats["registros"] += 1
+            stats["campos_removidos"].extend(removidos + res.removed_fields)
     return stats

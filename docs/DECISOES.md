@@ -75,6 +75,27 @@ docs/LGPD_GDPR.md
 Descartados por ora (roadmap): `cifra.py` (AES-256-GCM/Crypt4GH),
 `THREAT_MODEL.md` separado, CLI.
 
+### 3.5.1 Generalização (30/12)
+- Idade → faixa de 5 anos (`FAIXA_LARGURA = 5`), com teto `90+`
+  (`FAIXA_TETO = 90`, inspirado no HIPAA Safe Harbor).
+- Local → macrorregião IBGE (Norte/Nordeste/Centro-Oeste/Sudeste/Sul);
+  aceita UF, nome de estado, capital, texto livre com a UF embutida.
+  Não reconhecido → `ND` (nunca devolve o valor original).
+- k-anonimato é verificado sobre os quasi-identificadores já
+  generalizados (`faixa_etaria`, `regiao`); k mínimo = 2; violações
+  podem ser suprimidas (`suprimir_grupos_menores`).
+- `mask_fasta` passou a generalizar por padrão (`generalizar=True`);
+  `generalizar=False` mantém o comportamento antigo (só scrub).
+
+### 3.5.2 CLI (30/12)
+`bioinfo-guardian` com subcomandos `qc`, `mask`, `kanon`.
+- `mask`: pepper via `--pepper-hex` (pronto) ou `--passphrase` +
+  `--salt` (hex, 16 bytes) → Argon2id; `--manifest` grava a entrada
+  `pseudonimizacao` no hash chain.
+- `kanon`: lê JSONL de metadados, mede k sobre `--campos` (padrão:
+  todos), `--generalizar` aplica a generalização antes, `--suppress`
+  grava só os grupos >= k. Exit code 0 se atendido, 2 se violado, 1 erro.
+
 ### 3.6 Nome
 Mantido `bioinfo-genomic-privacy-qc` (descritivo, fácil de achar).
 A alternativa lúdica "Bifröst" ficou como sugestão registrada.
@@ -86,8 +107,8 @@ MIT, Copyright (c) 2026 José Ricardo Vega Botelho.
 
 - [ ] Cifra do arquivo inteiro: AES-256-GCM / Crypt4GH (GA4GH)
 - [ ] Seleção de conjunto mínimo de marcadores (23 STRs, indels)
-- [ ] Generalização de metadados (idade→faixa, local→região, k-anonimato)
-- [ ] CLI (`bioinfo-guardian mask --input ...`)
+- [x] Generalização de metadados (idade→faixa, local→região, k-anonimato)
+- [x] CLI (`bioinfo-guardian mask --input ...`)
 - [ ] Integração com `seqkit stats --json`
 - [ ] Auditar se `biopython` é realmente usado (ou remover do requirements)
 - [ ] Rodar `docker build -t bioinfo-privacy .` uma vez para validar a imagem

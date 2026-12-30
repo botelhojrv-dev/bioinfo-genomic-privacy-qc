@@ -17,6 +17,12 @@ Projeto independente — não faz parte do TCC `tcc-genetica-cripto`
    sensíveis do cabeçalho; `derive_pepper()` usa Argon2id (ou PBKDF2).
 3. **Auditoria** (`src/manifest.py`): JSONL com hash encadeado de cada
    transformação (LGPD art. 37), verificável com `Manifest.verify()`.
+4. **Generalização** (`src/generalizacao.py`): idade→faixa etária (0-4,
+   5-9, …, 90+), local→macrorregião IBGE (Norte/Nordeste/Centro-Oeste/
+   Sudeste/Sul) e verificação de **k-anonimato** sobre os
+   quasi-identificadores (com supressão opcional dos grupos < k).
+5. **CLI** (`src/cli.py`, `bioinfo-guardian`): `qc`, `mask` (já aplica a
+   generalização) e `kanon`.
 
 ## O que NÃO faz
 
@@ -29,6 +35,15 @@ Projeto independente — não faz parte do TCC `tcc-genetica-cripto`
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q
+```
+
+```bash
+# CLI
+python src/cli.py qc   --input amostras.fasta --json
+python src/cli.py mask --input in.fa --output out.fa \
+    --passphrase 'senha' --salt 00112233445566778899aabbccddeeff \
+    --manifest audit.jsonl
+python src/cli.py kanon --input meta.jsonl --k 5 --generalizar --suppress ok.jsonl
 ```
 
 ```python
@@ -49,7 +64,9 @@ m.append("pseudonimizacao", algoritmo="HMAC-SHA-256", campos=stats["campos_remov
 src/qc_sequences.py      QC FASTA/FASTQ
 src/privacy_masker.py    pseudonimização + scrub de metadados
 src/manifest.py          manifesto de auditoria (hash chain)
-tests/                   21 testes com dados sintéticos
+src/generalizacao.py     idade→faixa, local→região (IBGE), k-anonimato
+src/cli.py               CLI bioinfo-guardian (qc / mask / kanon)
+tests/                   63 testes com dados sintéticos
 docs/LGPD_GDPR.md        mapeamento legal e limitações
 ```
 
@@ -57,8 +74,8 @@ docs/LGPD_GDPR.md        mapeamento legal e limitações
 
 - [ ] Cifra do arquivo inteiro: AES-256-GCM / Crypt4GH (GA4GH)
 - [ ] Seleção de conjunto mínimo de marcadores (23 STRs, indels)
-- [ ] Generalização de metadados (idade→faixa, local→região)
-- [ ] CLI (`bioinfo-guardian mask --input ...`)
+- [x] Generalização de metadados (idade→faixa, local→região, k-anonimato)
+- [x] CLI (`bioinfo-guardian mask --input ...`)
 - [ ] Integração com `seqkit stats --json`
 
 ## Aviso
