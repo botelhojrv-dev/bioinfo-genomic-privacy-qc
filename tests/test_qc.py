@@ -84,3 +84,38 @@ def test_fastq_truncado(tmp_path):
     p.write_text("@r1\nACGT\n+\n")
     with pytest.raises(ValueError):
         list(iter_records(p))
+
+
+# --- integração opcional com seqkit ---------------------------------------
+
+import shutil
+import subprocess
+
+import pytest
+
+from qc_sequences import qc_seqkit
+
+_sem_seqkit = shutil.which("seqkit") is None
+
+
+@pytest.mark.skipif(_sem_seqkit, reason="seqkit não instalado neste ambiente")
+def test_qc_seqkit_retorna_metricas(tmp_path):
+    p = tmp_path / "x.fa"
+    p.write_text(">a\nACGTACGT\n>b\nTTTTGGGG\n")
+    d = qc_seqkit(p)
+    assert d.get("num_seqs") in (2, "2")
+    assert d.get("format") in ("FASTA", "fasta")
+
+
+def test_qc_seqkit_sem_binario_erro(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    with pytest.raises(FileNotFoundError):
+        qc_seqkit("qualquer.fa")
+
+
+def test_qc_seqkit_erro_de_execucao(tmp_path, monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda _: "/bin/false")
+    p = tmp_path / "x.fa"
+    p.write_text(">a\nACGT\n")
+    with pytest.raises(ValueError):
+        qc_seqkit(p)

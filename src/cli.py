@@ -23,6 +23,7 @@ import json
 import sys
 from pathlib import Path
 
+from cifra import cifrar, decifrar
 from generalizacao import (
     _QVAL_RE,
     generalizar_header,
@@ -33,7 +34,7 @@ from generalizacao import (
 )
 from manifest import Manifest
 from privacy_masker import derive_pepper, mask_fasta
-from qc_sequences import iter_headers, qc_report
+from qc_sequences import iter_headers, qc_report, qc_seqkit
 
 
 # ---------------------------------------------------------------------------
@@ -52,6 +53,11 @@ def _cmd_qc(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         print(f"erro: {exc}", file=sys.stderr)
         return 1
+    if args.seqkit:
+        try:
+            rep["seqkit"] = qc_seqkit(args.input)
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"aviso: {exc}", file=sys.stderr)
     if args.json:
         print(json.dumps(rep, ensure_ascii=False, indent=2))
     else:
@@ -147,6 +153,55 @@ def _cmd_kanon(args: argparse.Namespace) -> int:
     return 0 if rel.atendido else 2
 
 
+
+
+def _cmd_cifrar(args: argparse.Namespace) -> int:
+    senha = _resolver_senha(args)
+    if senha is None:
+        return 1
+    try:
+        info = cifrar(args.input, args.output, senha, chunk_size=args.chunk_size)
+    except (OSError, ValueError) as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 1
+    print(f"chunks: {info['chunks']} | chunk_size: {info['chunk_size']} | versão: {info['versao']}")
+    print(f"saída: {args.output}")
+    if args.manifest:
+        Manifest(args.manifest).append(
+            "cifra", algoritmo="AES-256-GCM", entrada=Path(args.input).name,
+            chunks=info["chunks"], chunk_size=info["chunk_size"],
+        )
+        print(f"manifesto: {args.manifest}")
+    return 0
+
+
+def _cmd_decifrar(args: argparse.Namespace) -> int:
+    senha = _resolver_senha(args)
+    if senha is None:
+        return 1
+    try:
+        info = decifrar(args.input, args.output, senha)
+    except (OSError, ValueError) as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 1
+    print(f"chunks: {info['chunks']} | chunk_size: {info['chunk_size']} | versão: {info['versao']}")
+    print(f"saída: {args.output}")
+    return 0
+
+
+def _resolver_senha(args: argparse.Namespace) -> str | None:
+    senha = args.passphrase
+    if senha is None:
+        if not sys.stdin.isatty():
+            print("erro: informe --passphrase", file=sys.stderr)
+            return None
+        senha = getpass.getpass("senha do custodiante: ")
+    if not senha:
+        print("erro: senha vazia", file=sys.stderr)
+        return None
+    return senha
+
+
 # ---------------------------------------------------------------------------
 # Parser
 # ---------------------------------------------------------------------------
@@ -162,6 +217,8 @@ def build_parser() -> argparse.ArgumentParser:
     qc = sub.add_parser("qc", help="relatório de qualidade de FASTA/FASTQ")
     qc.add_argument("--input", "-i", required=True)
     qc.add_argument("--json", action="store_true", help="saída em JSON")
+    qc.add_argument("--seqkit", action="store_true",
+                    help="anexa as métricas de `seqkit stats --json` (se disponível)")
     qc.set_defaults(func=_cmd_qc)
 
     mk = sub.add_parser("mask", help="pseudonimiza e generaliza cabeçalhos")
@@ -183,6 +240,21 @@ def build_parser() -> argparse.ArgumentParser:
                     help="lê cabeçalhos de um FASTA (pares chave=valor) em vez de JSONL")
     kn.add_argument("--suppress", help="grava JSONL só com os grupos >= k")
     kn.set_defaults(func=_cmd_kanon)
+
+    ci = sub.add_parser("cifrar", help="cifra o arquivo inteiro (AES-256-GCM, em chunks)")
+    ci.add_argument("--input", "-i", required=True)
+    ci.add_argument("--output", "-o", required=True)
+    ci.add_argument("--passphrase", help="senha do custodiante (Argon2id -> chave de 32 bytes)")
+    ci.add_argument("--chunk-size", dest="chunk_size", type=int, default=1 << 20,
+                    help="tamanho do bloco em claro, em bytes (padrão 1 MiB)")
+    ci.add_argument("--manifest", "-m", help="JSONL de auditoria (hash chain)")
+    ci.set_defaults(func=_cmd_cifrar)
+
+    dc = sub.add_parser("decifrar", help="decifra um contêiner BGP1")
+    dc.add_argument("--input", "-i", required=True)
+    dc.add_argument("--output", "-o", required=True)
+    dc.add_argument("--passphrase", help="senha do custodiante")
+    dc.set_defaults(func=_cmd_decifrar)
 
     return p
 

@@ -101,6 +101,24 @@ Descartados por ora (roadmap): `cifra.py` (AES-256-GCM/Crypt4GH),
   manual. Cabeçalho sem pares vira `{}` e cai no grupo `None`, contando
   como violação.
 
+### 3.5.3 Cifra (30/12)
+- Contêiner próprio **BGP1**: `magic(4) | versão(1) | salt(16) | nonce_pref(8) | chunk_size(4)`,
+  seguido de chunks `ciphertext || tag(16)`.
+- **AES-256-GCM em chunks** de 1 MiB (streaming); nonce = `nonce_pref || contador(4)`;
+  AAD de cada chunk = cabeçalho inteiro || contador || flag_final.
+  Alterar metadados, reordenar, truncar ou anexar blocos invalida a autenticação.
+- Chave de 32 bytes via Argon2id (t=3, m=64 MiB, p=1) + salt do cabeçalho
+  (`cifra.derive_chave`; fallback PBKDF2-HMAC 600k).
+- NÃO é Crypt4GH: interoperar (X25519 + ChaCha20-Poly1305) fica no roadmap.
+- CLI: `cifrar` (com `--chunk-size`, `--manifest`) e `decifrar`.
+
+### 3.5.4 Miúdos (30/12)
+- `biopython` removido do `requirements.txt` (nunca importado).
+- `.dockerignore` criado (evita copiar `.venv/` e `.git/` na imagem).
+- `qc_seqkit()` + `qc --seqkit`: usa `seqkit stats --json` se o binário existir;
+  teste pulado (skip) quando não há seqkit — CI continua verde.
+- `docker build` validado: imagem `bioinfo-privacy:latest` (235 MB), 68 testes + 1 skip dentro.
+
 ### 3.6 Nome
 Mantido `bioinfo-genomic-privacy-qc` (descritivo, fácil de achar).
 A alternativa lúdica "Bifröst" ficou como sugestão registrada.
@@ -110,13 +128,13 @@ MIT, Copyright (c) 2026 José Ricardo Vega Botelho.
 
 ## 4. Roadmap (próximos passos)
 
-- [ ] Cifra do arquivo inteiro: AES-256-GCM / Crypt4GH (GA4GH)
+- [x] Cifra do arquivo inteiro: AES-256-GCM (contêiner BGP1) — Crypt4GH no roadmap
 - [ ] Seleção de conjunto mínimo de marcadores (23 STRs, indels)
 - [x] Generalização de metadados (idade→faixa, local→região, k-anonimato)
 - [x] CLI (`bioinfo-guardian mask --input ...`)
-- [ ] Integração com `seqkit stats --json`
-- [ ] Auditar se `biopython` é realmente usado (ou remover do requirements)
-- [ ] Rodar `docker build -t bioinfo-privacy .` uma vez para validar a imagem
+- [x] Integração com `seqkit stats --json`
+- [x] Auditar se `biopython` é realmente usado (ou remover do requirements)
+- [x] Rodar `docker build -t bioinfo-privacy .` uma vez para validar a imagem
 - [ ] CI (GitHub Actions) rodando pytest a cada push
 
 ## 5. Estado em 29/12/2026

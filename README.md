@@ -21,8 +21,11 @@ Projeto independente — não faz parte do TCC `tcc-genetica-cripto`
    5-9, …, 90+), local→macrorregião IBGE (Norte/Nordeste/Centro-Oeste/
    Sudeste/Sul) e verificação de **k-anonimato** sobre os
    quasi-identificadores (com supressão opcional dos grupos < k).
-5. **CLI** (`src/cli.py`, `bioinfo-guardian`): `qc`, `mask` (já aplica a
-   generalização) e `kanon`.
+5. **Cifra** (`src/cifra.py`): arquivo inteiro em AES-256-GCM, em chunks
+   de 1 MiB, contêiner próprio `BGP1` (header + salt + nonce; AAD amarra
+   cabeçalho e ordem dos blocos). Não é Crypt4GH (roadmap).
+6. **CLI** (`src/cli.py`, `bioinfo-guardian`): `qc`, `mask`, `kanon`,
+   `cifrar` e `decifrar`.
 
 ## O que NÃO faz
 
@@ -45,6 +48,8 @@ python src/cli.py mask --input in.fa --output out.fa \
     --manifest audit.jsonl
 python src/cli.py kanon --input meta.jsonl --k 5 --generalizar --suppress ok.jsonl
 python src/cli.py kanon --input in.fa --de-fasta --k 5 --generalizar   # direto do FASTA
+python src/cli.py cifrar   --input in.fa --output in.bgp --passphrase 'senha' --manifest audit.jsonl
+python src/cli.py decifrar --input in.bgp --output in.fa --passphrase 'senha'
 ```
 
 ```python
@@ -66,18 +71,19 @@ src/qc_sequences.py      QC FASTA/FASTQ
 src/privacy_masker.py    pseudonimização + scrub de metadados
 src/manifest.py          manifesto de auditoria (hash chain)
 src/generalizacao.py     idade→faixa, local→região (IBGE), k-anonimato
-src/cli.py               CLI bioinfo-guardian (qc / mask / kanon)
-tests/                   63 testes com dados sintéticos
+src/cli.py               CLI bioinfo-guardian (qc / mask / kanon / cifrar / decifrar)
+src/cifra.py             AES-256-GCM em chunks (contêiner BGP1)
+tests/                   83 testes com dados sintéticos (1 skip sem seqkit)
 docs/LGPD_GDPR.md        mapeamento legal e limitações
 ```
 
 ## Roadmap
 
-- [ ] Cifra do arquivo inteiro: AES-256-GCM / Crypt4GH (GA4GH)
+- [x] Cifra do arquivo inteiro: AES-256-GCM (contêiner BGP1) — Crypt4GH no roadmap
 - [ ] Seleção de conjunto mínimo de marcadores (23 STRs, indels)
 - [x] Generalização de metadados (idade→faixa, local→região, k-anonimato)
 - [x] CLI (`bioinfo-guardian mask --input ...`)
-- [ ] Integração com `seqkit stats --json`
+- [x] Integração com `seqkit stats --json` (`qc --seqkit`, opcional)
 
 ## Aviso
 

@@ -126,3 +126,34 @@ def test_cli_kanon_de_fasta_sem_pares(tmp_path):
     p.write_text(">so_um_id\nACGT\n")
     rc = cli.main(["kanon", "--input", str(p), "--de-fasta", "--k", "2"])
     assert rc == 2
+
+
+# --- cifrar / decifrar ----------------------------------------------------
+
+def test_cli_cifrar_decifrar_roundtrip(tmp_path, capsys):
+    p = tmp_path / "in.fa"
+    p.write_bytes(b">a\nACGT\n" * 100)
+    c = tmp_path / "in.bgp"
+    o = tmp_path / "in.out"
+    assert cli.main(["cifrar", "-i", str(p), "-o", str(c), "--passphrase", "s", "--chunk-size", "128"]) == 0
+    assert cli.main(["decifrar", "-i", str(c), "-o", str(o), "--passphrase", "s"]) == 0
+    assert o.read_bytes() == p.read_bytes()
+    saida = capsys.readouterr().out
+    assert "chunks" in saida
+
+
+def test_cli_cifrar_manifest(tmp_path):
+    p = tmp_path / "in.fa"
+    p.write_bytes(b"ACGT")
+    c = tmp_path / "in.bgp"
+    man = tmp_path / "audit.jsonl"
+    assert cli.main(["cifrar", "-i", str(p), "-o", str(c), "--passphrase", "s", "--manifest", str(man)]) == 0
+    assert "cifra" in man.read_text()
+
+
+def test_cli_decifrar_senha_errada_retorna_1(tmp_path):
+    p = tmp_path / "in.fa"
+    p.write_bytes(b"ACGT")
+    c = tmp_path / "in.bgp"
+    cli.main(["cifrar", "-i", str(p), "-o", str(c), "--passphrase", "s"])
+    assert cli.main(["decifrar", "-i", str(c), "-o", str(tmp_path / "o"), "--passphrase", "x"]) == 1

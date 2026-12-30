@@ -23,14 +23,19 @@ Esqueleto do projeto **pronto, testado e publicado**:
    scrub antigo) e `kanon` (com `--generalizar` e `--suppress`).
 3. `mask_fasta` ganhou o parâmetro `generalizar: bool = True`.
 
-Testes: 63 passando (21 antigos + 42 novos).
+Da mesma sessão (30/12, tarde):
 
-## Próximo (31/12 e 02-03/01)
+3. **Cifra** (`src/cifra.py`) — AES-256-GCM em chunks, contêiner BGP1,
+   AAD amarrando cabeçalho+ordem; CLI `cifrar`/`decifrar`.
+4. Miúdos: `biopython` removido, `.dockerignore`, `qc_seqkit()` +
+   `qc --seqkit`, `docker build` validado (235 MB, 68 testes + 1 skip).
+5. Testes: **83 passando + 1 skip** (sem seqkit neste ambiente).
 
-1. **Cifra AES-256-GCM / Crypt4GH** — por último, é "plus" e conversa
-   com a Fase 2 do TCC
-2. Itens menores do roadmap: `seqkit stats --json`, auditar `biopython`,
-   rodar `docker build` uma vez
+## Próximo
+
+- [ ] **Crypt4GH** (X25519 + ChaCha20-Poly1305, GA4GH) — interoperabilidade
+- [ ] CI: verificar se o skip do seqkit aparece no GitHub Actions
+- [ ] `README`: screenshot da CLI (agora com 5 subcomandos)
 
 ## Roadmap completo (caixas em aberto)
 

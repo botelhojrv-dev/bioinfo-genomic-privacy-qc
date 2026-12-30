@@ -16,7 +16,10 @@ Métricas calculadas:
 from __future__ import annotations
 
 import gzip
+import json
+import shutil
 import statistics
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
@@ -158,3 +161,26 @@ def qc_report(path: str | Path) -> dict:
     if phred_vals:
         report["phred_medio"] = statistics.fmean(phred_vals)
     return report
+
+
+def qc_seqkit(path: str | Path) -> dict:
+    """Métricas via `seqkit stats --json` (opcional; requer seqkit no PATH).
+
+    Retorna o dicionário de `stats` do seqkit ou levanta FileNotFoundError
+    se o binário não estiver disponível. Não é usado por qc_report().
+    """
+    exe = shutil.which("seqkit")
+    if exe is None:
+        raise FileNotFoundError("seqkit não encontrado no PATH")
+    proc = subprocess.run(
+        [exe, "stats", "--json", str(path)],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise ValueError(f"seqkit falhou: {proc.stderr.strip()[:200]}")
+    dados = json.loads(proc.stdout)
+    # seqkit devolve uma lista (uma entrada por arquivo)
+    if isinstance(dados, list):
+        dados = dados[0] if dados else {}
+    return dados
